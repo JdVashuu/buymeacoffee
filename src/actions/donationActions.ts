@@ -4,14 +4,19 @@ import {ProfileInfoModel} from "@/models/ProfileInfo";
 import axios from "axios";
 import md5 from "md5";
 import mongoose from "mongoose";
+import DOMPurify from 'isomorphic-dompurify';
 
 export async function createDonation(formData: FormData): Promise<string|false> {
 
   // 1. save to our db
   const {amount, name, message, crypto, email} = Object.fromEntries(formData);
   await mongoose.connect(process.env.MONGODB_URI as string);
+
+  const sanitizedName = DOMPurify.sanitize(name as string);
+  const sanitizedMessage = DOMPurify.sanitize(message as string);
+
   const donationDoc = await DonationModel.create({
-    amount, name, message, crypto, email,
+    amount, name: sanitizedName, message: sanitizedMessage, crypto, email,
   });
   const profileInfoDoc = await ProfileInfoModel.findOne({email});
   if (!profileInfoDoc) {

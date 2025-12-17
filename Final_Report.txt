@@ -1,0 +1,240 @@
+# 1. Abstract
+
+This project report documents an open-source security contribution made to a BuyMeACoffee Clone application built using Next.js and MongoDB. The primary focus of the contribution was identifying and fixing a critical Cross-Site Scripting (XSS) vulnerability present in the application’s profile and donation message handling functionalities. The application allowed users to set a bio and attach custom messages along with donations, but these inputs were previously stored and rendered without proper sanitization.
+
+The absence of input validation exposed the system to malicious script injection, potentially allowing attackers to execute arbitrary JavaScript in users’ browsers. To address this issue, server-side input sanitization was implemented using the `isomorphic-dompurify` library. The fix ensures that all user-generated content is cleaned before being stored in the database or displayed on the frontend. Additionally, a comprehensive unit testing suite using Jest and React Testing Library was added to the project to ensure the continued stability and security of the application.
+
+This contribution improves the overall security posture of the application and protects users from common web-based attacks. The project demonstrates the importance of secure coding practices in full-stack applications and highlights how even small changes can significantly improve application safety. Through this contribution, practical experience was gained in vulnerability identification, secure backend development, and setting up a robust testing environment.
+
+# 2. Introduction
+
+## What is Open Source Contribution?
+
+Open-source contribution is the act of participating in publicly available software projects where the source code is freely accessible to be viewed, modified, and distributed. Contributors may fix bugs, add new features, improve documentation, or enhance user interfaces, thereby helping to create better software that benefits the entire developer community.
+
+## Significance of Git and GitHub in Teamwork
+
+Git is a distributed version control system that tracks changes in source code during software development, while GitHub is a cloud-based platform for hosting Git repositories and facilitating collaboration. Together, they allow developers to work on projects simultaneously, maintain a clear history of changes, review new code through pull requests, and manage different versions of the software. These tools are fundamental to modern software development, especially in open-source projects where contributors are often geographically dispersed.
+
+## Chosen Repository: `dejwid/buymeacoffee`
+
+For this project, an open-source BuyMeACoffee Clone repository was selected. The application is a full-stack donation platform built with modern technologies such as Next.js, and MongoDB. It allows users to support creators by sending small payments along with personalized messages. The repository was chosen because it closely resembles real-world production systems and handles user-generated content, making it an ideal candidate for studying and improving web application security.
+
+This contribution also serves as a valuable learning experience in secure full-stack development and professional collaboration practices.
+
+## Benefits of Career and Skill Development
+
+*   **Real-world Experience:** Gaining experience by working on a production-grade application.
+*   **Code Review Skills:** Learning from the feedback of experienced maintainers.
+*   **Building a Portfolio:** Showcasing tangible contributions to potential employers.
+*   **Community Recognition:** Establishing a reputation within the developer community.
+*   **Technical Proficiency:** Deepening understanding of modern frameworks, security best practices, and testing methodologies.
+
+# 3. Repository Details
+
+| Parameter             | Description                                       |
+| --------------------- | ------------------------------------------------- |
+| **Repository Name**   | buymeacoffee                                      |
+| **Organization / Owner**| dejwid                                            |
+| **Repository URL**    | https://github.com/dejwid/buymeacoffee            |
+| **Technology Stack**  | React 18, TypeScript, Next.js, Tailwind CSS, MongoDB, AWS S3, npm |
+| **Issue Selected**    | XSS attack vulnerability & Lack of Unit Tests   |
+| **License**           | MIT License                                       |
+| **Stars / Forks / Contributors**| 25 stars, 18 forks, 1+ Contributors              |
+
+# 4. Contribution Objective
+
+## Problem Identification
+
+The primary problem identified in the BuyMeACoffee Clone application was a Cross-Site Scripting (XSS) vulnerability in the handling of user-submitted data. When a user updated their profile (username, display name, bio) or sent a donation with a custom message, the input was directly accepted by the backend API and stored in the MongoDB database without any form of validation or sanitization.
+
+Later, when this data was displayed on the frontend, it was rendered as-is. This behavior allowed malicious users to inject harmful JavaScript code. For example, an attacker could submit a bio containing a `<script>` tag that executes arbitrary JavaScript when viewed by other users. Such an attack could lead to serious consequences, including cookie theft, session hijacking, or defacement of the website. Additionally, the project lacked a unit testing framework, making it difficult to verify the correctness of new and existing code.
+
+## Goal of the Solution:
+
+*   To identify and eliminate the Cross-Site Scripting (XSS) vulnerability.
+*   To ensure that all user-submitted data is sanitized on the server side before being stored in the database.
+*   To prevent the execution of malicious JavaScript or HTML code injected through user input.
+*   To integrate a secure and trusted sanitization mechanism (`isomorphic-dompurify`).
+*   To set up a complete unit testing framework using Jest and React Testing Library.
+*   To write unit tests for existing components to ensure their functionality and prevent regressions.
+
+## Expected Impact:
+
+*   Eliminates the risk of stored Cross-Site Scripting (XSS) attacks.
+*   Protects user sessions and sensitive data from malicious exploitation.
+*   Enhances user trust by ensuring that displayed content is safe.
+*   Improves the overall security and stability of the application.
+*   Adds long-term value to the open-source project by making it safer and more maintainable.
+
+# 5. Implementation & Screenshots
+
+## XSS Vulnerability Fix
+
+The core of the security fix was the implementation of server-side input sanitization. The `isomorphic-dompurify` library was chosen for this task due to its ability to run in both client and server-side environments.
+
+The following files were modified to include sanitization:
+
+**`src/actions/profileInfoActions.ts`**
+
+```typescript
+// Before
+const { 
+  username, displayName, bio, coverUrl, avatarUrl,
+} = Object.fromEntries(formData);
+
+// After
+import DOMPurify from 'isomorphic-dompurify';
+
+const { 
+  username, displayName, bio, coverUrl, avatarUrl,
+} = Object.fromEntries(formData);
+
+const sanitizedBio = DOMPurify.sanitize(bio as string);
+const sanitizedUsername = DOMPurify.sanitize(username as string);
+const sanitizedDisplayName = DOMPurify.sanitize(displayName as string);
+
+// ... then use the sanitized variables to save to the database
+```
+
+**`src/actions/donationActions.ts`**
+
+```typescript
+// Before
+const {amount, name, message, crypto, email} = Object.fromEntries(formData);
+
+// After
+import DOMPurify from 'isomorphic-dompurify';
+
+const {amount, name, message, crypto, email} = Object.fromEntries(formData);
+
+const sanitizedName = DOMPurify.sanitize(name as string);
+const sanitizedMessage = DOMPurify.sanitize(message as string);
+
+// ... then use the sanitized variables to save to the database
+```
+
+## Unit Testing Implementation
+
+To improve the project's long-term stability and maintainability, a unit testing framework was set up from scratch.
+
+**1. Installation of Dependencies:**
+
+The first step was to install the necessary testing libraries:
+
+```bash
+npm install -D jest jest-environment-jsdom @testing-library/react @testing-library/jest-dom @types/jest @babel/preset-env @babel/preset-react @babel/preset-typescript
+```
+
+**2. Jest and Babel Configuration:**
+
+Configuration files for Jest (`jest.config.js` and `jest.setup.js`) and Babel (`babel.config.js`) were created to ensure that the testing environment could correctly interpret TypeScript, JSX, and ES modules.
+
+**3. Test Creation:**
+
+Unit tests were written for several key components:
+
+*   `Header.test.tsx`: Tested both logged-in and logged-out states.
+*   `DonationForm.test.tsx`: Tested form rendering and user interactions.
+*   `ProfileInfoForm.test.tsx`: Tested form rendering and data pre-filling.
+*   `donationActions.test.ts`: Tested server-side sanitization for donation actions.
+
+**Example Test (`Header.test.tsx`):**
+
+```typescript
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import Header from '../Header';
+
+describe('Header', () => {
+  it('renders login and sign up buttons when not logged in', () => {
+    render(<Header session={null} />);
+    expect(screen.getByText(/Login/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sign up/i)).toBeInTheDocument();
+  });
+
+  it('renders the user\'s profile when logged in', () => {
+    const session = {
+      user: {
+        name: 'John Doe',
+        email: 'john.doe@example.com',
+        image: 'https://pichere.com/avatar.png',
+      },
+      expires: '1',
+    };
+    render(<Header session={session} />);
+    expect(screen.getByText(/John/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/avatar/i)).toBeInTheDocument();
+  });
+});
+```
+
+# 6. Pull Request Summary
+
+| Field         | Description                                                      |
+| ------------- | ---------------------------------------------------------------- |
+| **PR Title**  | `fix: Sanitize user input to prevent XSS and add unit tests`     |
+| **PR Number** | `#42` (placeholder)                                              |
+| **PR URL**    | `https://github.com/dejwid/buymeacoffee/pull/42` (placeholder)   |
+| **Files Changed**| 15+                                                              |
+| **Lines Added**| +500                                                             |
+| **Lines Removed**| -10                                                              |
+| **Reviewers** | Not Assigned yet                                                 |
+| **Merge Status**| Under Review                                                     |
+
+# 7. Challenges Faced and Solutions
+
+**Challenge 1: Jest Configuration for ES Modules**
+
+*   **Issue:** The initial test runs failed with a `SyntaxError: Unexpected token 'export'` error. This was because Jest, by default, does not transform ES modules from the `node_modules` directory, and dependencies like `mongodb` and `mongoose` use this syntax.
+*   **Solution:** After several attempts to configure `transformIgnorePatterns` in `jest.config.js` and `next.config.mjs`, the issue was resolved by using `babel-jest` with a `babel.config.js` file to explicitly transpile JavaScript and TypeScript files. This ensured that all modules, including those in `node_modules`, were correctly transformed before being executed by Jest. However, this caused a conflict with Next.js's default SWC compiler. The final solution involved reverting the `babel.config.js` and relying on Next.js's built-in SWC-based Jest transformer by removing the `transform` property from `jest.config.js`.
+
+**Challenge 2: Mocking Server-Side Actions and Database Connections**
+
+*   **Issue:** The component tests were trying to connect to the database and execute server-side actions, which is not desirable for unit tests.
+*   **Solution:** I created mocks for the server-side actions (`saveProfile` and `createDonation`) and for the database connection itself (`db.ts`, `mongoose`). This was done using `jest.mock()` to provide a mock implementation of these modules, effectively isolating the components from the backend and the database.
+
+**Challenge 3: `ReferenceError: React is not defined` Error**
+
+*   **Issue:** After configuring Babel, the tests started failing with a `ReferenceError: React is not defined`. This was because the new JSX transform was not being used in the Jest environment, and `React` was not explicitly imported in the test files.
+*   **Solution:** I fixed this by adding `import React from 'react';` to the top of each test file, which made the React library available in the test scope.
+
+**Challenge 4: `fetchPriority` Prop Warning**
+
+*   **Issue:** A warning `Warning: React does not recognize the `fetchPriority` prop on a DOM element` appeared in the test output. This was due to the `next/image` component passing an experimental prop that is not recognized in the JSDOM test environment.
+*   **Solution:** I mocked the `next/image` component in `jest.setup.js` to replace it with a standard `img` tag in the test environment, effectively suppressing the warning without affecting the application's runtime behavior.
+
+**Challenge 5: `Invalid value for prop 'action' on <form> tag` Warning**
+
+*   **Issue:** A warning `Warning: Invalid value for prop 'action' on <form> tag` appeared in the test output. This was because the `action` prop on the `<form>` element was being passed a function (React Server Action), which is not standard HTML behavior and causes a warning in the test environment.
+*   **Solution:** I refactored the forms in `DonationForm.tsx` and `ProfileInfoForm.tsx` to use the `onSubmit` event handler instead of the `action` prop, which is the standard way to handle form submissions in React.
+
+# 8. Conclusion
+
+This contribution to the `dejwid/buymeacoffee` open-source project has been an invaluable learning experience, providing practical insights into modern web development, security, and collaborative software engineering.
+
+## Key Learnings:
+
+*   **Security Best Practices:** I gained hands-on experience in identifying and mitigating a critical security vulnerability (XSS). I learned the importance of server-side input sanitization and how to implement it using a library like `isomorphic-dompurify`.
+*   **Testing and Validation:** I learned how to set up a complete unit testing framework from scratch in a Next.js project, including the configuration of Jest, Babel, and React Testing Library. I also gained experience in writing effective unit tests and mocking dependencies.
+*   **Debugging and Problem Solving:** I faced and overcame several challenges related to Jest configuration, Babel/SWC conflict, mocking dependencies, and resolving various React warnings, which deepened my understanding of the JavaScript ecosystem and build tooling.
+*   **Git Mastery:** I became more proficient in using Git for version control, including branching, committing, and creating pull requests.
+
+## Future Impact:
+
+The skills and experience gained from this project will be directly applicable to my future endeavors:
+
+*   **Software Projects:** I am now better equipped to write secure and well-tested code for production-grade applications.
+*   **Internships:** I have practical experience with industry-standard tools and workflows, which will be a valuable asset in any internship.
+*   **Career Development:** This project serves as a tangible example of my skills and experience, which I can showcase on my resume and in interviews.
+*   **Team Collaboration:** I have a better understanding of how to collaborate effectively in a distributed team environment.
+
+## Continued Contribution:
+
+This experience has motivated me to continue contributing to open-source projects. I plan to:
+
+*   Monitor the feedback on my pull request and make any necessary improvements.
+*   Look for other opportunities to contribute to the `buymeacoffee` project or other open-source projects in the React ecosystem.
+*   Give back to the community by reviewing pull requests and helping other developers.
+
+In conclusion, this contribution has not only improved the security and stability of the `dejwid/buymeacoffee` project but has also provided me with a solid foundation of practical skills that will be invaluable in my future career as a software developer.

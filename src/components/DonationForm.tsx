@@ -22,7 +22,9 @@ export default function DonationForm({email}:{email:string}) {
     }
   }, [numberInValue]);
 
-  async function handleFormSubmit(formData: FormData) {
+  async function handleFormSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const formData = new FormData(ev.currentTarget);
     formData.set('amount', amount.toString());
     formData.set('crypto', crypto);
     formData.set('email', email);
@@ -36,7 +38,7 @@ export default function DonationForm({email}:{email:string}) {
   }
 
   return (
-    <form action={handleFormSubmit}>
+    <form onSubmit={handleFormSubmit}>
       <div className="border border-yellow-300 bg-yellow-300/10 rounded-xl p-4 flex gap-2 items-center">
         <FontAwesomeIcon icon={faCoffee} />
         <span>x</span>

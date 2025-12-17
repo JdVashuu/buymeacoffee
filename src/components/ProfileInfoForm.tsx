@@ -18,13 +18,15 @@ export default function ProfileInfoForm({profileInfo}:Props) {
   const [coverUrl, setCoverUrl] = useState(profileInfo?.coverUrl);
   const [avatarUrl, setAvatarUrl] = useState(profileInfo?.avatarUrl);
 
-  async function handleFormAction(formData: FormData) {
+  async function handleFormAction(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const formData = new FormData(ev.currentTarget);
     await saveProfile(formData);
     toast.success('Profile saved!');
   }
 
   return (
-    <form action={handleFormAction}>
+    <form onSubmit={handleFormAction}>
       <div className="relative border bg-gray-100 rounded-lg h-48 mb-4">
         <Image
           src={coverUrl || ''}
